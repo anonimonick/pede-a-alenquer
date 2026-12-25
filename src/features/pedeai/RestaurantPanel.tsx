@@ -23,7 +23,7 @@ const ACTION_LABEL: Record<PanelAction, string> = { accept: 'Aceitar pedido', re
 const cents = (v: number | string) => Math.round(Number(v) * 100);
 const panelError = (m?: string) => /status não permitida/.test(m ?? '') ? 'Esta mudança de status não é permitida.' : /suspenso/.test(m ?? '') ? 'Este restaurante foi suspenso pela administração e não pode ser reaberto por aqui.' : /Preço/.test(m ?? '') ? 'Preço inválido.' : /Imagem/.test(m ?? '') ? 'Endereço da imagem inválido (use https://).' : /row-level|permission|42501/i.test(m ?? '') ? 'Você não tem permissão para esta ação.' : friendlyError(m);
 
-export function RestaurantPanel({ tab }: { tab: PanelTab }) {
+export function RestaurantPanel({ tab, orderCode = '', restaurantId = '' }: { tab: PanelTab; orderCode?: string; restaurantId?: string }) {
   const { userId, ready } = useAccount();
   const [links, setLinks] = useState<Link_[] | null>(null);
   const [selected, setSelected] = useState('');
@@ -33,27 +33,28 @@ export function RestaurantPanel({ tab }: { tab: PanelTab }) {
     const { data, error: e } = await supabase.from('restaurant_staff').select('role, restaurant:restaurants(id,name,is_open,is_active)').eq('user_id', userId);
     if (e) { setError(panelError(e.message)); setLinks([]); return; }
     const list = (data ?? []).filter(l => l.restaurant) as unknown as Link_[];
-    setLinks(list); setSelected(s => s || list[0]?.restaurant.id || '');
-  }, [userId]);
+    setLinks(list); setSelected(s => list.find(l => l.restaurant.id === restaurantId)?.restaurant.id || s || list[0]?.restaurant.id || '');
+  }, [userId, restaurantId]);
   useEffect(() => { void loadLinks(); }, [loadLinks]);
 
   if (!ready || (userId && links === null)) return <main className="container panel-page"><p>Carregando painel…</p></main>;
   if (!userId) return <main className="container panel-page panel-empty"><h1>Painel do restaurante</h1><p>Entre com a conta do responsável pelo restaurante.</p><Button asChild className="pa-primary"><Link to="/entrar" search={{ returnTo: '/painel' }}>Entrar</Link></Button></main>;
   if (!links?.length) return <main className="container panel-page panel-empty"><h1>Acesso restrito</h1><p>Esta área é exclusiva para responsáveis por restaurantes cadastrados no Pede Aí. Sua conta não está vinculada a nenhum restaurante.</p>{error && <p role="alert" className="field-error">{error}</p>}<Button asChild variant="outline"><Link to="/">Voltar ao início</Link></Button></main>;
-  const link = links.find(l => l.restaurant.id === selected) ?? links[0]!;
+  const link = links.find(l => l.restaurant.id === selected) ?? links[0];
+  if (!link) return null;
   const manager = link.role === 'owner' || link.role === 'manager';
   const tabs: [PanelTab, string, typeof LayoutDashboard][] = [['painel', 'Visão geral', LayoutDashboard], ['pedidos', 'Pedidos', ClipboardList], ['cardapio', 'Cardápio', UtensilsCrossed], ['funcionamento', 'Funcionamento', Power]];
   return <main className="container panel-page">
     <div className="panel-heading"><div><span className="panel-kicker">Painel do restaurante</span><h1>{link.restaurant.name}</h1><p><span className={`restaurant-status ${link.restaurant.is_open && link.restaurant.is_active ? 'is-open' : 'is-closed'}`}>{!link.restaurant.is_active ? 'Suspenso pela administração' : link.restaurant.is_open ? 'Aberto' : 'Fechado'}</span> · Seu acesso: {link.role === 'owner' ? 'Proprietário' : link.role === 'manager' ? 'Gerente' : 'Atendente'}</p></div>
       {links.length > 1 && <label className="panel-select">Restaurante<select value={link.restaurant.id} onChange={e => setSelected(e.target.value)}>{links.map(l => <option key={l.restaurant.id} value={l.restaurant.id}>{l.restaurant.name}</option>)}</select></label>}</div>
     <nav className="panel-tabs" aria-label="Painel">{tabs.map(([k, label, Icon]) => <Button asChild variant="ghost" key={k} className={k === tab ? 'selected' : ''}><Link to="/painel" search={{ tab: k }} aria-current={k === tab ? 'page' : undefined}><Icon size={18} />{label}</Link></Button>)}</nav>
-    {(tab === 'painel' || tab === 'pedidos') && <OrdersArea key={link.restaurant.id} restaurantId={link.restaurant.id} mode={tab} />}
+    {(tab === 'painel' || tab === 'pedidos') && <OrdersArea key={link.restaurant.id} restaurantId={link.restaurant.id} mode={tab} orderCode={orderCode} />}
     {tab === 'cardapio' && (manager ? <MenuArea key={link.restaurant.id} restaurantId={link.restaurant.id} /> : <p className="panel-note">Somente proprietários e gerentes podem editar o cardápio.</p>)}
     {tab === 'funcionamento' && <OpeningArea link={link} manager={manager} onChange={loadLinks} />}
   </main>;
 }
 
-function OrdersArea({ restaurantId, mode }: { restaurantId: string; mode: 'painel' | 'pedidos' }) {
+function OrdersArea({ restaurantId, mode, orderCode }: { restaurantId: string; mode: 'painel' | 'pedidos'; orderCode: string }) {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [error, setError] = useState('');
   const [updated, setUpdated] = useState<Date | null>(null);
@@ -63,14 +64,20 @@ function OrdersArea({ restaurantId, mode }: { restaurantId: string; mode: 'paine
   const load = useCallback(async () => {
     const { data, error: e } = await supabase.from('orders').select('*, order_items(*)').eq('restaurant_id', restaurantId).order('created_at', { ascending: false }).limit(100);
     if (e) { setError(panelError(e.message)); return; }
+    if (orderCode && !data.some(o => o.code === orderCode)) {
+      const focused = await supabase.from('orders').select('*, order_items(*)').eq('restaurant_id', restaurantId).eq('code', orderCode).maybeSingle();
+      if (focused.data) data.push(focused.data);
+    }
     setError(''); setOrders(data as Order[]); setUpdated(new Date());
-  }, [restaurantId]);
+  }, [restaurantId, orderCode]);
   useEffect(() => {
     void load();
     const t = setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 10000);
     const onVis = () => { if (document.visibilityState === 'visible') void load(); };
     document.addEventListener('visibilitychange', onVis);
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVis); };
+    const onNotification = (event: Event) => { const row = (event as CustomEvent).detail; if (row?.restaurant_id === restaurantId) void load(); };
+    window.addEventListener('pedeai:notification', onNotification);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pedeai:notification', onNotification); };
   }, [load]);
   const act = async (o: Order, action: PanelAction, reason?: string) => {
     setBusy(o.id);
@@ -82,10 +89,11 @@ function OrdersArea({ restaurantId, mode }: { restaurantId: string; mode: 'paine
   if (!orders) return <p>{error || 'Carregando pedidos…'}</p>;
   const counts = countStages(orders);
   const active = orders.filter(o => ['new', 'accepted', 'preparing', 'ready', 'out_for_delivery'].includes(panelStage(o.status, o.accepted_at)));
-  const list = mode === 'painel' ? orders.slice(0, 5) : filter === 'ativos' ? active : orders.filter(o => !active.includes(o));
+  const list = orderCode ? orders.filter(o => o.code === orderCode) : mode === 'painel' ? orders.slice(0, 5) : filter === 'ativos' ? active : orders.filter(o => !active.includes(o));
   return <section>
     <p className="panel-refresh" role="status"><RefreshCw size={14} />Atualiza sozinho a cada 10 segundos{updated ? ` · última atualização ${updated.toLocaleTimeString('pt-BR')}` : ''}<Button variant="ghost" size="sm" onClick={() => void load()}>Atualizar agora</Button></p>
     {error && <p role="alert" className="field-error">{error}</p>}
+    {orderCode && <p className="panel-list-head">Pedido #{orderCode}<Button asChild variant="outline"><Link to="/painel" search={{ tab: 'pedidos', pedido: '', restaurante: restaurantId }}>Ver todos os pedidos</Link></Button></p>}
     {mode === 'painel' && <div className="panel-stats">{([['Novos pedidos', counts.new, 'new'], ['Em preparação', counts.preparing, 'preparing'], ['Prontos', counts.ready, 'ready'], ['Concluídos', counts.done, 'done']] as const).map(([l, n, k]) => <div key={k} className={`panel-stat stat-${k}`}><strong>{n}</strong><span>{l}</span></div>)}</div>}
     <div className="panel-list-head"><h2>{mode === 'painel' ? 'Pedidos recentes' : 'Pedidos'}</h2>{mode === 'pedidos' && <div className="panel-filter"><Button variant="ghost" className={filter === 'ativos' ? 'selected' : ''} onClick={() => setFilter('ativos')}>Em andamento ({active.length})</Button><Button variant="ghost" className={filter === 'historico' ? 'selected' : ''} onClick={() => setFilter('historico')}>Histórico ({orders.length - active.length})</Button></div>}</div>
     {!list.length ? <p className="panel-note">Nenhum pedido aqui ainda.</p> : <div className="panel-orders">{list.map(o => <OrderCard key={o.id} o={o} compact={mode === 'painel'} busy={busy === o.id} onAct={a => a === 'reject' ? setRejecting(o) : void act(o, a)} />)}</div>}

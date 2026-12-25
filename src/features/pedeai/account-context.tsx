@@ -119,7 +119,9 @@ function useAccountState() {
   useEffect(() => {
     if (!userId) return;
     const t = setInterval(() => { if (document.visibilityState === 'visible') void loadOrders(userId, catalog); }, 20000);
-    return () => clearInterval(t);
+    const onNotification = () => { void loadOrders(userId, catalog); };
+    window.addEventListener('pedeai:notification', onNotification);
+    return () => { clearInterval(t); window.removeEventListener('pedeai:notification', onNotification); };
   }, [userId, catalog, loadOrders]);
 
   const currentUser: Customer | null = userId ? { id: userId, name: profile.name || email.split('@')[0] || 'Cliente', email, phone: profile.phone, createdAt: createdAt || new Date().toISOString(), addresses, favorites, orderCodes: orders.map(o => o.code) } : null;

@@ -3,7 +3,7 @@ import { PedeApp } from '@/features/pedeai/PedeApp';
 import { AdminPanel, ADMIN_TABS, type AdminTab } from '@/features/pedeai/AdminPanel';
 
 export const Route = createFileRoute('/admin')({
-  validateSearch: (search: Record<string, unknown>) => ({ tab: ADMIN_TABS.includes(search['tab'] as AdminTab) ? (search['tab'] as AdminTab) : ('painel' as AdminTab) }),
+  validateSearch: (search: Record<string, unknown>): { tab: AdminTab; pedido?: string } => ({ tab: ADMIN_TABS.includes(search['tab'] as AdminTab) ? (search['tab'] as AdminTab) : ('painel' as AdminTab), ...(typeof search['pedido'] === 'string' ? { pedido: search['pedido'] } : {}) }),
   head: () => ({ meta: [
     { title: 'Administração | Pede Aí' },
     { name: 'description', content: 'Gestão da plataforma Pede Aí: restaurantes, usuários, pedidos e configurações.' },
@@ -15,4 +15,4 @@ export const Route = createFileRoute('/admin')({
   ] }),
   component: Page,
 });
-function Page() { const { tab } = Route.useSearch(); return <PedeApp><AdminPanel tab={tab} /></PedeApp>; }
+function Page() { const { tab, pedido } = Route.useSearch(); return <PedeApp><AdminPanel tab={tab} orderCode={pedido ?? ''} /></PedeApp>; }

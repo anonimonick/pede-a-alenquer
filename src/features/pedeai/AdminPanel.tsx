@@ -24,7 +24,7 @@ const ACT: Record<string, string> = { approve: 'Aprovar', suspend: 'Suspender', 
 const adminError = (m?: string) => { const s = m ?? ''; const known = s.match(/(Acesso restrito[^"]*|Usuário não encontrado|Você não pode[^"]*|Papéis de administradores[^"]*|Este papel[^"]*|Informe o motivo[^"]*|Restaurante já[^"]*|Aprove o restaurante[^"]*|Pedido já finalizado|Vínculo não encontrado)/); return known ? known[1]! : /duplicate|unique/i.test(s) ? 'Já existe um restaurante com este endereço (slug).' : /row-level|permission|42501/i.test(s) ? 'Você não tem permissão para esta ação.' : 'Não foi possível concluir agora. Tente novamente.'; };
 const fmtDate = (s: string) => new Date(s).toLocaleString('pt-BR', { timeZone: 'America/Belem', dateStyle: 'short', timeStyle: 'short' });
 
-export function AdminPanel({ tab }: { tab: AdminTab }) {
+export function AdminPanel({ tab, orderCode = '' }: { tab: AdminTab; orderCode?: string }) {
   const { userId, ready, isAdmin } = useAccount();
   if (!ready) return <main className="container panel-page"><p>Carregando…</p></main>;
   if (!userId) return <main className="container panel-page panel-empty"><h1>Administração</h1><p>Entre com uma conta de administrador.</p><Button asChild className="pa-primary"><Link to="/entrar" search={{ returnTo: '/admin' }}>Entrar</Link></Button></main>;
@@ -36,7 +36,7 @@ export function AdminPanel({ tab }: { tab: AdminTab }) {
     {tab === 'painel' && <Dashboard />}
     {tab === 'restaurantes' && <Restaurants />}
     {tab === 'usuarios' && <UsersArea actorId={userId} />}
-    {tab === 'pedidos' && <OrdersArea />}
+    {tab === 'pedidos' && <OrdersArea orderCode={orderCode} />}
     {tab === 'configuracoes' && <SettingsArea />}
     {tab === 'historico' && <AuditArea />}
   </main>;
@@ -135,13 +135,16 @@ function UsersArea({ actorId }: { actorId: string }) {
   </>;
 }
 
-function OrdersArea() {
+function OrdersArea({ orderCode }: { orderCode: string }) {
   const [orders, setOrders] = useState<Order[]>([]); const [rests, setRests] = useState<{ id: string; name: string }[]>([]); const [f, setF] = useState<OrderFilter>(emptyOrderFilter); const [msg, setMsg] = useState(''); const [cancel, setCancel] = useState<Order | null>(null); const [reason, setReason] = useState('');
   const load = useCallback(async () => {
     const [o, r] = await Promise.all([supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(500), supabase.from('restaurants').select('id,name').order('name')]);
-    if (o.error) setMsg(adminError(o.error.message)); setOrders(o.data ?? []); setRests(r.data ?? []);
-  }, []);
-  useEffect(() => { void load(); const t = setInterval(() => document.visibilityState === 'visible' && void load(), 15000); return () => clearInterval(t); }, [load]);
+    const list = o.data ?? [];
+    if (orderCode && !list.some(row => row.code === orderCode)) { const focused = await supabase.from('orders').select('*').eq('code', orderCode).maybeSingle(); if (focused.data) list.push(focused.data); }
+    if (o.error) setMsg(adminError(o.error.message)); setOrders(list); setRests(r.data ?? []);
+  }, [orderCode]);
+  useEffect(() => { setF(previous => ({ ...previous, code: orderCode })); }, [orderCode]);
+  useEffect(() => { void load(); const t = setInterval(() => document.visibilityState === 'visible' && void load(), 15000); const onNotice = () => { void load(); }; window.addEventListener('pedeai:notification', onNotice); return () => { clearInterval(t); window.removeEventListener('pedeai:notification', onNotice); }; }, [load]);
   const shown = useMemo(() => orders.filter(o => matchesOrder(o, f)), [orders, f]);
   const act = async (o: Order, action: 'advance' | 'cancel', why?: string) => { const { error } = await supabase.rpc('admin_order_action', { _order_id: o.id, _action: action, ...(why ? { _reason: why } : {}) }); setMsg(error ? adminError(error.message) : `Pedido ${o.code} atualizado.`); if (!error) { setCancel(null); setReason(''); } await load(); };
   const set = (k: keyof OrderFilter) => (e: { target: { value: string } }) => setF(x => ({ ...x, [k]: e.target.value }));
@@ -172,7 +175,7 @@ function SettingsArea() {
   const [rows, setRows] = useState<{ key: string; label: string; value: Json; updated_at: string }[]>([]); const [drafts, setDrafts] = useState<Record<string, string>>({}); const [msg, setMsg] = useState('');
   const load = useCallback(async () => { const { data, error } = await supabase.from('platform_settings').select('key,label,value,updated_at').order('key'); if (error) setMsg(adminError(error.message)); setRows(data ?? []); setDrafts(Object.fromEntries((data ?? []).map(r => [r.key, JSON.stringify(r.value, null, 2)]))); }, []);
   useEffect(() => { void load(); }, [load]);
-  const save = async (key: string) => { let value: Json; try { value = JSON.parse(drafts[key] ?? ''); } catch { return setMsg('Formato inválido: confira vírgulas e aspas.'); } const { error } = await supabase.from('platform_settings').update({ value }).eq('key', key); setMsg(error ? adminError(error.message) : 'Configuração salva.'); await load(); };
+  const save = async (key: string) => { let value: Json; try { value = JSON.parse(drafts[key] ?? ''); } catch { return setMsg('Formato inválido: confira vírgulas e aspas.'); } if (value === null) return setMsg('Informe parâmetros válidos, não nulos.'); const { error } = await supabase.from('platform_settings').update({ value }).eq('key', key); setMsg(error ? adminError(error.message) : 'Configuração salva.'); await load(); };
   return <>
     <p className="panel-note">Área preparada para os parâmetros da plataforma. Nenhum cálculo financeiro usa estes valores ainda: comissões e taxas serão aplicadas quando o modelo comercial do Pede Aí for definido.</p>
     {msg && <p className="panel-notice" role="status">{msg}</p>}

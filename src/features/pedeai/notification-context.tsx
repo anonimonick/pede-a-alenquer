@@ -29,7 +29,7 @@ function useNotificationState() {
   }, [userId]);
 
   useEffect(() => {
-    setToast(null); setError(''); setConnection('connecting');
+    setToast(null); setError(''); setBusy(false); setConnection('connecting');
     const generation = ++requestRef.current;
     if (!userId) { setState({ userId: null, rows: [], unread: 0, total: 0 }); return; }
     let active = true;
@@ -71,7 +71,7 @@ function useNotificationState() {
           const rows = list.data as unknown as AppNotification[];
           if (initialized) rows.slice().reverse().forEach(announce);
           else { rows.forEach(row => seen.add(row.id)); initialized = true; }
-          setState({ userId, rows, unread: unread.count ?? 0, total: total.count ?? 0 }); setError('');
+          setState(previous => ({ userId, rows: previous.userId === userId && previous.rows.length > 30 ? mergeNotifications(previous.rows, rows, userId) : rows, unread: unread.count ?? 0, total: total.count ?? 0 })); setError('');
         }
       }
       loading = false;
