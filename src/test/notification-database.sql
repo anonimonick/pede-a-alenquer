@@ -1,6 +1,7 @@
 -- Integration assertions use existing authorized accounts and real order RPCs.
 -- All test writes roll back together; no existing order or restaurant is modified.
 DO $test$
+#variable_conflict use_variable
 DECLARE
   customer_id uuid := '2b5a5a09-d95b-495a-9958-81451f2065fa';
   owner_id uuid := 'e6d34696-8525-4d36-a04b-7250f8aaab9a';
