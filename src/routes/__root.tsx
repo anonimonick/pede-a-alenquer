@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import { CartProvider } from "@/features/pedeai/cart-context";
 import { AccountProvider } from "@/features/pedeai/account-context";
 import { AccountOrderBridge } from "@/features/pedeai/AccountOrderBridge";
+import { NotificationProvider } from "@/features/pedeai/notification-context";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -126,7 +127,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <AccountProvider><CartProvider><AccountOrderBridge/><Outlet /></CartProvider></AccountProvider>
+      <AccountProvider><NotificationProvider><CartProvider><AccountOrderBridge/><Outlet /></CartProvider></NotificationProvider></AccountProvider>
     </QueryClientProvider>
   );
 }

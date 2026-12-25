@@ -11,6 +11,7 @@ import "./stage2.css";
 import { calculateOrder, money } from "./checkout-rules";
 import { AccountHeader, FavoriteButton } from './AccountControls';
 import { useAccount } from './account-context';
+import { NotificationCenter } from './NotificationCenter';
 
 const S = { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 
@@ -101,6 +102,7 @@ export function PedeApp({ restaurantId, children }: { restaurantId?: number; chi
             <Button className="search-button" aria-label="Pesquisar"><SearchIcon /></Button>
           </div>
           <div className="header-actions">
+            <NotificationCenter/>
             <AccountHeader/>
             <Button className="btn-cart" aria-label="Abrir carrinho de compras" onClick={() => setOpen(true)}>
               <BagIcon /><span className="cart-count">{count}</span>

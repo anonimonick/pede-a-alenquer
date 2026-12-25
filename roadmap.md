@@ -15,3 +15,7 @@
 # Painel administrativo
 - [x] /admin com dashboard, restaurantes (aprovar/suspender/reativar/editar/vínculos), usuários, pedidos com filtros, configurações e histórico.
 - [ ] Definir modelo comercial (comissões) antes de qualquer cálculo de receita.
+ # Notificações e comunicação
+- [x] Auditar pedidos, permissões e ausência de notificações; criar persistência e eventos no banco.
+- [ ] Central compartilhada, leitura, som opcional, Realtime com recuperação segura e links diretos.
+- [ ] Testar regras, isolamento e interface; documentar limites de push, WhatsApp e e-mail.
