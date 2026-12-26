@@ -1,10 +1,9 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAccount } from './account-context';
-import { mergeNotifications, notificationPreferenceKey, type AppNotification } from './notification-rules';
+import { notificationPreferenceKey, type AppNotification } from './notification-rules';
 
-// The generated database types are owned by the integration. Narrow this isolated table adapter.
-const table = () => supabase.from('notifications' as never);
+const table = () => supabase.from('notifications');
 type Connection = 'connecting' | 'live' | 'fallback';
 function useNotificationState() {
   const { userId } = useAccount();
@@ -17,6 +16,7 @@ function useNotificationState() {
   const soundRef = useRef(false);
   const audioRef = useRef<AudioContext | null>(null);
   const reloadRef = useRef<() => Promise<void>>(async () => {});
+  const moreRef = useRef<() => Promise<void>>(async () => {});
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>('unsupported');
   const requestRef = useRef(0);
 
@@ -36,6 +36,7 @@ function useNotificationState() {
     let loading = false;
     let reloadAgain = false;
     let initialized = false;
+    let pageSize = 30;
     const seen = new Set<string>();
     let toastTimer: ReturnType<typeof setTimeout> | undefined;
     const valid = () => active && requestRef.current === generation;
@@ -61,7 +62,7 @@ function useNotificationState() {
       if (loading) { reloadAgain = true; return; }
       loading = true;
       const [list, unread, total] = await Promise.all([
-        table().select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(30),
+        table().select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(pageSize),
         table().select('id', { count: 'exact', head: true }).eq('user_id', userId).is('read_at', null),
         table().select('id', { count: 'exact', head: true }).eq('user_id', userId),
       ]);
@@ -71,13 +72,14 @@ function useNotificationState() {
           const rows = list.data as unknown as AppNotification[];
           if (initialized) rows.slice().reverse().forEach(announce);
           else { rows.forEach(row => seen.add(row.id)); initialized = true; }
-          setState(previous => ({ userId, rows: previous.userId === userId && previous.rows.length > 30 ? mergeNotifications(previous.rows, rows, userId) : rows, unread: unread.count ?? 0, total: total.count ?? 0 })); setError('');
+          setState({ userId, rows, unread: unread.count ?? 0, total: total.count ?? 0 }); setError('');
         }
       }
       loading = false;
       if (reloadAgain) { reloadAgain = false; void load(); }
     };
-    reloadRef.current = load;
+    reloadRef.current = async () => { pageSize = Math.max(pageSize, 30); await load(); };
+    moreRef.current = async () => { pageSize += 30; await load(); };
     // Exactly one root-owned subscription, uniquely named and disposed on identity change.
     const channel = supabase.channel(`notifications-${userId}-${crypto.randomUUID()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, payload => {
@@ -106,7 +108,7 @@ function useNotificationState() {
   const markRead = async (id?: string) => {
     if (!userId || busy) return false;
     const generation = requestRef.current; setBusy(true);
-    let query = table().update({ read_at: new Date().toISOString() } as never).eq('user_id', userId).is('read_at', null);
+    let query = table().update({ read_at: new Date().toISOString() }).eq('user_id', userId).is('read_at', null);
     if (id) query = query.eq('id', id);
     const result = await query;
     if (generation === requestRef.current) {
@@ -117,15 +119,10 @@ function useNotificationState() {
     return !result.error;
   };
   const loadMore = async () => {
-    if (!userId || busy || !rows.length) return;
+    if (!userId || busy) return;
     const generation = requestRef.current; setBusy(true);
-    const last = rows.at(-1);
-    if (!last) { setBusy(false); return; }
-    const result = await table().select('*').eq('user_id', userId).order('created_at', { ascending: false }).range(rows.length, rows.length + 29);
-    if (generation !== requestRef.current) return;
-    setBusy(false);
-    if (result.error) setError('Não foi possível carregar avisos anteriores.');
-    else setState(s => ({ ...s, rows: mergeNotifications(s.rows, result.data as unknown as AppNotification[], userId) }));
+    await moreRef.current();
+    if (generation === requestRef.current) setBusy(false);
   };
   const toggleSound = async (enabled: boolean) => {
     if (enabled) {

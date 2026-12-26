@@ -4,17 +4,21 @@ import { Bell, Check, CheckCheck, Volume2, VolumeX, X, ArrowUpRight, RefreshCw }
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useNotifications } from './notification-context';
+import { useAccount } from './account-context';
 import { notificationDestination, type AppNotification } from './notification-rules';
 import './notifications.css';
 
 export function NotificationCenter() {
   const notifications = useNotifications();
+  const { ensureOrder } = useAccount();
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const openNotice = async (row: AppNotification) => {
     const destination = notificationDestination(row.link);
     if (!destination) return;
     await notifications.markRead(row.id);
+    const code = destination.match(/^\/pedido\/(PA-[A-Z0-9]+)$/)?.[1];
+    if (code) await ensureOrder(code);
     setOpen(false); notifications.dismissToast();
     await navigate({ href: destination });
   };

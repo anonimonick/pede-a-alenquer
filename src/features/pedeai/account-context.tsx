@@ -65,9 +65,14 @@ function useAccountState() {
     setCatalog(c); return c;
   }, []);
 
-  const loadOrders = useCallback(async (uid: string, c: Catalog | null) => {
+  const loadOrders = useCallback(async (uid: string, c: Catalog | null, code?: string) => {
     const { data, error } = await supabase.from('orders').select('*, order_items(*)').eq('customer_id', uid).order('created_at', { ascending: false }).limit(50);
     if (error || !c) { if (error) setWarning(true); return; }
+    const focusedCode = code ?? (typeof window !== 'undefined' ? window.location.pathname.match(/^\/pedido\/(PA-[A-Z0-9]+)$/)?.[1] : undefined);
+    if (focusedCode && !data.some(o => o.code === focusedCode)) {
+      const focused = await supabase.from('orders').select('*, order_items(*)').eq('customer_id', uid).eq('code', focusedCode).maybeSingle();
+      if (focused.data) data.push(focused.data);
+    }
     setOrders(data.map(o => {
       const restaurantId = c.restaurantDemo.get(o.restaurant_id) ?? 1;
       const items: CartItem[] = o.order_items.map(i => {
@@ -210,7 +215,8 @@ function useAccountState() {
     return { order };
   };
 
-  return { currentUser, userId, openByDemo: catalog?.open, isStaff, isAdmin, reloadCatalog: loadCatalog, ready, warning, orders, register, login, recover, logout, updateProfile, saveAddress, deleteAddress, defaultAddress, toggleFavorite, placeOrder, attachOrders: (_codes: string[]) => {} };
+  const ensureOrder = async (code: string) => { if (userId) await loadOrders(userId, catalog, code); };
+  return { currentUser, userId, openByDemo: catalog?.open, isStaff, isAdmin, reloadCatalog: loadCatalog, ready, warning, orders, register, login, recover, logout, updateProfile, saveAddress, deleteAddress, defaultAddress, toggleFavorite, placeOrder, ensureOrder, attachOrders: (_codes: string[]) => {} };
 }
 export function AccountProvider({ children }: { children: ReactNode }) { return <AccountContext.Provider value={useAccountState()}>{children}</AccountContext.Provider>; }
 export function useAccount() { const account = useContext(AccountContext); if (!account) throw new Error('AccountProvider required'); return account; }
