@@ -11,11 +11,13 @@
 # Painel do restaurante
 - [x] Acesso por vínculo restaurant_staff, dashboard, pedidos com transições validadas no banco.
 - [x] Cardápio e categorias editáveis por gerentes; abrir/fechar respeitando suspensão.
-- [ ] Realtime (aguarda aprovação para habilitar publicação).
+- [x] Avisos Realtime pela tabela notifications; pedidos mantêm polling e atualização ao receber avisos, sem publicar orders.
 # Painel administrativo
 - [x] /admin com dashboard, restaurantes (aprovar/suspender/reativar/editar/vínculos), usuários, pedidos com filtros, configurações e histórico.
 - [ ] Definir modelo comercial (comissões) antes de qualquer cálculo de receita.
- # Notificações e comunicação
+# Notificações e comunicação
 - [x] Auditar pedidos, permissões e ausência de notificações; criar persistência e eventos no banco.
-- [ ] Central compartilhada, leitura, som opcional, Realtime com recuperação segura e links diretos.
-- [ ] Testar regras, isolamento e interface; documentar limites de push, WhatsApp e e-mail.
+- [x] Central compartilhada, leitura, som opcional, Realtime com recuperação segura e links diretos.
+- [x] Testar regras, isolamento e interface; documentar limites de push, WhatsApp e e-mail.
+- [ ] Confirmar recebimento Realtime e novo login entre contas no navegador: Supabase externo sem sessão de teste gerenciada.
+- [ ] Ativar push fechado, WhatsApp e e-mail: aguardam autorização, escolha dos serviços e credenciais externas.

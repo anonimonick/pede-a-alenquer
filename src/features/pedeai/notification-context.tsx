@@ -25,7 +25,12 @@ function useNotificationState() {
     let saved = false;
     try { saved = userId ? localStorage.getItem(notificationPreferenceKey(userId)) === 'true' : false; } catch { /* optional preference */ }
     setSound(saved); soundRef.current = saved;
-    return () => { void audioRef.current?.close(); audioRef.current = null; };
+    const unlock = () => {
+      if (!soundRef.current) return;
+      try { audioRef.current = audioRef.current ?? new AudioContext(); void audioRef.current.resume(); } catch { /* audio remains optional */ }
+    };
+    window.addEventListener('pointerdown', unlock, { once: true });
+    return () => { window.removeEventListener('pointerdown', unlock); void audioRef.current?.close(); audioRef.current = null; };
   }, [userId]);
 
   useEffect(() => {
