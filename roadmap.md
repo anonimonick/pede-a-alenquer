@@ -21,3 +21,9 @@
 - [x] Testar regras, isolamento e interface; documentar limites de push, WhatsApp e e-mail.
 - [ ] Confirmar recebimento Realtime e novo login entre contas no navegador: Supabase externo sem sessão de teste gerenciada.
 - [ ] Ativar push fechado, WhatsApp e e-mail: aguardam autorização, escolha dos serviços e credenciais externas.
+
+# Asaas — Etapa 1 (somente Sandbox)
+- [x] Auditar integração existente e conectar Asaas Sandbox com credenciais seguras.
+- [x] Validar comunicação de leitura com Asaas e conexão com Supabase, sem alterar checkout, pedidos ou RLS.
+- [ ] Cadastrar ASAAS_WALLET_ID com o responsável; confirmar separadamente eventuais Secrets e Edge Functions no Supabase externo.
+- Não avançar para cobranças, Pix, split, webhooks ou produção sem nova autorização.
