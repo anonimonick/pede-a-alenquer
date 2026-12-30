@@ -7,7 +7,7 @@
 - **CONFIGURADO:** `ASAAS_WALLET_ID`, salvo de forma criptografada com o valor fornecido pelo responsável. A disponibilidade no ambiente do servidor foi confirmada sem imprimir o conteúdo.
 - **APROVADO:** consulta de status da conta pela conexão existente, HTTP 200.
 - **APROVADO:** consulta somente de leitura `GET /wallets/` usando as credenciais do aplicativo, HTTP 200. O corpo da resposta não foi exibido ou gravado; não foi feita comparação com o valor configurado.
-- **PENDENTE:** confirmação pelo responsável de que a carteira informada corresponde à conta principal **Sandbox**, não à conta de Produção. O sucesso da consulta confirma acesso à API, não essa correspondência.
+- **CONFIRMADO PELO RESPONSÁVEL:** a carteira principal já salva pertence ao **Sandbox**, não à Produção. Manter o valor e a conexão existentes; não solicitar outra carteira. Essa confirmação não equivale a uma comparação automática com a API.
 
 `ASAAS_WALLET_ID` não substitui `ASAAS_CONNECTION_KEY`: o primeiro identifica a carteira; o segundo permite autenticar a conexão. A configuração fica disponível ao servidor em `process.env["ASAAS_WALLET_ID"]`, dentro de um handler, sem prefixo `VITE_` e sem retorno do conteúdo ao navegador. Não há necessidade de uma API Key direta adicional para esse caminho.
 
@@ -17,7 +17,26 @@ O projeto usa TanStack Start e Supabase externo. Não há arquivos de Edge Funct
 
 Os Secrets da conexão e `ASAAS_WALLET_ID` estão no ambiente do servidor do aplicativo. Isso **não confirma nem realiza** a cópia de Secrets para Edge Functions hospedadas no Supabase externo. A preparação atual usa o servidor do aplicativo; não foi criada uma implementação paralela em Edge Functions.
 
-Para considerar concluída a preparação no ambiente já conectado, falta a confirmação da correspondência da carteira principal Sandbox. Se a exigência original de executar no Supabase Edge Functions for mantida, ainda faltam a confirmação das funções remotas, a disponibilidade dos Secrets naquele ambiente e um teste de leitura executado ali. A configuração atual não deve ser apresentada como teste de Edge Functions.
+### Verificação exclusiva das Edge Functions
+
+- A inspeção atual não encontrou arquivos de Edge Functions no repositório nem chamadas a `functions.invoke` ou `functions/v1` no código de `src`. O arquivo `supabase/config.toml` contém apenas a referência do projeto. Isso não prova ausência de funções implantadas remotamente.
+- Foram tentados os comandos de leitura `supabase functions list` e `supabase secrets list` para o projeto externo, com saída capturada e sem imprimir valores, digests ou identificadores. Ambos falharam por indisponibilidade da autenticação de gerenciamento. Portanto, o inventário remoto de funções e de nomes de Secrets **não foi obtido**. Não foi executada nenhuma função desconhecida.
+- A listagem de Secrets do aplicativo confirma os nomes `ASAAS_CONNECTION_KEY`, `LOVABLE_API_KEY` e `ASAAS_WALLET_ID`. Os metadados da conexão existente confirmam Sandbox e vínculo com o aplicativo. Essa listagem não consulta os Secrets do Supabase externo.
+- Não foi possível verificar código, autenticação, acesso às credenciais ou comunicação Asaas a partir de uma Edge Function existente. Não há teste aprovado de Edge Functions nesta etapa.
+
+### Secrets necessários se uma função existente usar a conexão
+
+O caminho já documentado para a conexão requer `ASAAS_CONNECTION_KEY` e `LOVABLE_API_KEY` no runtime que faz a chamada. Uma função que também precise da carteira principal requer `ASAAS_WALLET_ID`. Para uma consulta apenas de status, a carteira não é necessária.
+
+Esses nomes precisam ser conferidos no ambiente de Edge Functions do Supabase externo. **Não está confirmado se estão presentes ou ausentes ali.** Não solicitar uma nova API Key do Asaas nem criar uma segunda conexão. Valores gerenciados não podem ser revelados ou copiados por este relatório; a disponibilidade de um mecanismo autorizado para provisionar a mesma conexão no runtime externo precisa ser verificada antes de qualquer configuração. Nenhum Secret foi criado, alterado ou sincronizado nesta solicitação.
+
+### Pendências exatas para concluir a Etapa 1 com Edge Functions
+
+1. Obter o inventário remoto pelo painel do Supabase externo ou por uma sessão de gerenciamento autorizada; identificar nomes, situação e código das funções existentes. Não inserir tokens de gerenciamento no chat.
+2. Conferir os nomes dos Secrets externos e como a função selecionada acessa a conexão existente. Se faltarem, definir e executar um provisionamento seguro autorizado, sem recriar a integração nem expor valores.
+3. Executar, a partir de uma função existente cujo código tenha sido revisado, uma consulta somente de leitura ao Asaas Sandbox. A função deve verificar seu chamador e retornar apenas resultado sanitizado; não registrar identificadores, credenciais ou o corpo integral da resposta.
+
+**Conclusão:** a confirmação da carteira Sandbox está resolvida. A Etapa 1 permanece pendente exclusivamente da verificação do ambiente remoto de Edge Functions acima. Não se presume que uma função precise ser criada; primeiro é necessário conhecer as existentes. Nenhuma mudança de checkout, pedidos, banco ou implantação foi feita.
 
 ## Carteiras individuais dos restaurantes — proposta futura, não implementada
 
@@ -54,3 +73,5 @@ O aplicativo publicado receberá a configuração na próxima publicação; o se
 ## Referência
 
 [Asaas: Recuperar WalletId](https://docs.asaas.com/reference/recuperar-walletid) — `GET /wallets/`, consulta da carteira da conta autenticada, com permissão `ACCOUNT_INFO:READ`.
+
+[Supabase: variáveis de ambiente das Edge Functions](https://supabase.com/docs/guides/functions/secrets) — configuração de Secrets no runtime das funções e leitura via `Deno.env.get`, independentemente do ambiente do aplicativo.

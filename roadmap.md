@@ -27,5 +27,7 @@
 - [x] Validar comunicação de leitura com Asaas e conexão com Supabase, sem alterar checkout, pedidos ou RLS.
 - [x] Cadastrar ASAAS_WALLET_ID no ambiente seguro existente e verificar leitura de carteira pela conexão Sandbox.
 - [x] Documentar armazenamento e recuperação futuros das carteiras individuais por restaurante, sem migração ou split.
-- [ ] Responsável confirmar que a carteira informada pertence à conta principal Sandbox; se mantida a exigência de Edge Functions do documento original, confirmar Secrets e funções no Supabase externo (não sincronizados pelo conector).
+- [x] Responsável confirmou que a carteira principal já salva pertence ao Sandbox; manter carteira e conexão existentes.
+- [ ] Obter inventário remoto de Edge Functions e nomes de Secrets no Supabase externo: listagens bloqueadas por autenticação de gerenciamento indisponível.
+- [ ] Após acesso ao inventário, revisar a função existente e verificar provisionamento seguro da mesma conexão no runtime externo; executar apenas teste de leitura sanitizado. Nenhuma sincronização confirmada.
 - Não avançar para cobranças, Pix, split, webhooks ou produção sem nova autorização.
