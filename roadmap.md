@@ -25,5 +25,7 @@
 # Asaas — Etapa 1 (somente Sandbox)
 - [x] Auditar integração existente e conectar Asaas Sandbox com credenciais seguras.
 - [x] Validar comunicação de leitura com Asaas e conexão com Supabase, sem alterar checkout, pedidos ou RLS.
-- [ ] Cadastrar ASAAS_WALLET_ID com o responsável; confirmar separadamente eventuais Secrets e Edge Functions no Supabase externo.
+- [x] Cadastrar ASAAS_WALLET_ID no ambiente seguro existente e verificar leitura de carteira pela conexão Sandbox.
+- [x] Documentar armazenamento e recuperação futuros das carteiras individuais por restaurante, sem migração ou split.
+- [ ] Responsável confirmar que a carteira informada pertence à conta principal Sandbox; se mantida a exigência de Edge Functions do documento original, confirmar Secrets e funções no Supabase externo (não sincronizados pelo conector).
 - Não avançar para cobranças, Pix, split, webhooks ou produção sem nova autorização.
