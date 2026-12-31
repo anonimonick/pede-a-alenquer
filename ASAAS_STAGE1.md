@@ -13,6 +13,28 @@
 
 ## Supabase e o documento original
 
+### Investigação do acesso de gerenciamento — 31/12/2026
+
+- Projeto externo confirmado em `supabase/config.toml`: `yztnshlrxjmrkgounhhe`. A ferramenta de leitura do Supabase executou uma consulta somente de leitura com sucesso. Há integração de banco utilizável; isso não estabelece autorização da CLI para a Management API.
+- Reproduzidas as duas listagens da CLI: ambas encerraram com código 1 e mensagem de token de acesso não fornecido, orientando `supabase login` ou `SUPABASE_ACCESS_TOKEN`. Essa variável não está configurada na sessão. A falha ocorre antes de obter o inventário remoto; não é evidência de função ausente, de token expirado ou de falha do Asaas.
+- A Management API exige PAT ou OAuth de gerenciamento. A chave de serviço do banco, a sessão de usuário do aplicativo e as credenciais Lovable/Asaas não substituem essa autorização. A integração Lovable oferece ferramentas para trabalhar com Supabase, mas a documentação não confirma exportação automática do OAuth para a CLI nem uma ferramenta disponível de inventário remoto nesta sessão.
+- A listagem de conexões padrão mostra apenas a conexão Asaas já vinculada. A integração de banco Supabase é distinta dessa lista; não concluir que está desconectada por não aparecer nela.
+
+### Instruções para resolver o acesso sem compartilhar tokens
+
+1. Em Lovable, verificar **More → Supabase** para confirmar o projeto conectado. Se o vínculo da organização estiver expirado, um proprietário ou administrador do workspace deve acessar **Conectores → Supabase → Manage Connected Organizations** e reautorizar a mesma organização. Não desconectar o projeto nem criar um novo. Essa ação não garante autenticação da CLI do sandbox.
+2. Para inspeção imediata, usar o painel do projeto Supabase existente: **Edge Functions** para nomes, situação e código; configurações de Secrets das funções para conferir apenas nomes, sem divulgar valores ou digests.
+3. Se preferir CLI, autenticar a CLI no próprio computador com `supabase login`, seguindo o fluxo seguro fora do chat. Usar acesso limitado ao projeto existente. As listagens precisam de `edge_functions:read` e `secrets:read` no OAuth; para PAT granular, `edge_functions_read` e `edge_functions_secrets_read`. Não conceder escrita para esta auditoria e não encaminhar a saída integral de Secrets ao chat.
+4. O login local resolve a CLI local, não a sessão de investigação do Lovable. Para esta sessão continuar, é necessário acesso de gerenciamento por integração autorizada que ofereça o inventário, ou informações sanitizadas obtidas pelo responsável no painel. Não cadastrar PAT administrativo como credencial de runtime do aplicativo apenas para contornar a falha.
+
+### Arquitetura existente e disponibilização da conexão Asaas
+
+`LOVABLE_API_KEY` autentica o projeto nos serviços Lovable; `ASAAS_CONNECTION_KEY` seleciona e autoriza a conexão Asaas existente. O mecanismo verificado exige ambas no servidor que faz a chamada ao gateway. Elas não dão acesso à Management API do Supabase e não são necessárias a toda Edge Function: só seriam necessárias no runtime externo se ele chamasse esse gateway diretamente.
+
+O caminho já existente mantém essas credenciais no servidor TanStack do aplicativo, com Supabase externo para dados e autenticação. Assim, a integração pode continuar nessa arquitetura sem copiá-las para Edge Functions ou abrir outra conexão. A exigência específica de execução em Edge Functions permanece uma pendência separada.
+
+Não foi encontrado na documentação um mecanismo confirmado de provisionamento automático da conexão gerenciada no Supabase externo. Não orientar extração ou cópia manual de Secrets gerenciados. Se execução direta nas Edge Functions for mantida como requisito, primeiro confirmar um mecanismo autorizado de provisionamento da mesma conexão e, só então, conferir nomes e executar teste sanitizado. Um caminho mediado pelo servidor do aplicativo é uma alternativa futura, com autenticação entre serviços e validação do chamador, mas exigiria autorização e implementação próprias; nada foi criado nesta investigação.
+
 O projeto usa TanStack Start e Supabase externo. Não há arquivos de Edge Functions no repositório. A verificação anterior confirmou acesso ao banco, mas não conseguiu listar funções remotas; portanto não se afirma que elas existam ou estejam ausentes.
 
 Os Secrets da conexão e `ASAAS_WALLET_ID` estão no ambiente do servidor do aplicativo. Isso **não confirma nem realiza** a cópia de Secrets para Edge Functions hospedadas no Supabase externo. A preparação atual usa o servidor do aplicativo; não foi criada uma implementação paralela em Edge Functions.
@@ -75,3 +97,9 @@ O aplicativo publicado receberá a configuração na próxima publicação; o se
 [Asaas: Recuperar WalletId](https://docs.asaas.com/reference/recuperar-walletid) — `GET /wallets/`, consulta da carteira da conta autenticada, com permissão `ACCOUNT_INFO:READ`.
 
 [Supabase: variáveis de ambiente das Edge Functions](https://supabase.com/docs/guides/functions/secrets) — configuração de Secrets no runtime das funções e leitura via `Deno.env.get`, independentemente do ambiente do aplicativo.
+
+[Supabase: autenticação da Management API](https://supabase.com/docs/reference/api/introduction) e [PATs com escopo limitado](https://supabase.com/docs/guides/platform/personal-access-tokens).
+
+[Supabase: listar funções](https://supabase.com/docs/reference/api/v1-list-all-functions) e [listar Secrets](https://supabase.com/docs/reference/api/v1-list-all-secrets) — permissões de leitura de gerenciamento.
+
+[Lovable: integração Supabase externa](https://docs.lovable.dev/integrations/supabase) — conexão da organização e gerenciamento pelo painel externo.

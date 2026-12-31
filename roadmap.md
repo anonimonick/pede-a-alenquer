@@ -28,6 +28,7 @@
 - [x] Cadastrar ASAAS_WALLET_ID no ambiente seguro existente e verificar leitura de carteira pela conexão Sandbox.
 - [x] Documentar armazenamento e recuperação futuros das carteiras individuais por restaurante, sem migração ou split.
 - [x] Responsável confirmou que a carteira principal já salva pertence ao Sandbox; manter carteira e conexão existentes.
+- [x] Investigar falha de gerenciamento: banco acessível; CLI sem token de Management API. Documentar reautorização da organização, inspeção no painel e login local seguro, sem transferir Secrets gerenciados.
 - [ ] Obter inventário remoto de Edge Functions e nomes de Secrets no Supabase externo: listagens bloqueadas por autenticação de gerenciamento indisponível.
 - [ ] Após acesso ao inventário, revisar a função existente e verificar provisionamento seguro da mesma conexão no runtime externo; executar apenas teste de leitura sanitizado. Nenhuma sincronização confirmada.
 - Não avançar para cobranças, Pix, split, webhooks ou produção sem nova autorização.
