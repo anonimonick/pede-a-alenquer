@@ -29,6 +29,11 @@
 - [x] Documentar armazenamento e recuperação futuros das carteiras individuais por restaurante, sem migração ou split.
 - [x] Responsável confirmou que a carteira principal já salva pertence ao Sandbox; manter carteira e conexão existentes.
 - [x] Investigar falha de gerenciamento: banco acessível; CLI sem token de Management API. Documentar reautorização da organização, inspeção no painel e login local seguro, sem transferir Secrets gerenciados.
-- [ ] Obter inventário remoto de Edge Functions e nomes de Secrets no Supabase externo: listagens bloqueadas por autenticação de gerenciamento indisponível.
-- [ ] Após acesso ao inventário, revisar a função existente e verificar provisionamento seguro da mesma conexão no runtime externo; executar apenas teste de leitura sanitizado. Nenhuma sincronização confirmada.
+- Inventário remoto de Edge Functions e Secrets não confirmado; investigação opcional, não bloqueia a arquitetura TanStack escolhida pelo responsável.
 - Não avançar para cobranças, Pix, split, webhooks ou produção sem nova autorização.
+
+# Asaas — Etapa 2 (validação técnica)
+- [x] Confirmar Sandbox e consultas autenticadas pelo caminho de credenciais do servidor: Asaas e Supabase HTTP 200, sem escrita ou conteúdo sensível.
+- [x] Auditar RLS, grants e trigger dos pedidos; distinguir autorização do usuário de service_role, que bypassa RLS.
+- [x] Documentar arquitetura, webhook futuro, vínculo de cobranças, idempotência e limites em ASAAS_STAGE2.md.
+- [ ] Etapa 3: aguardar autorização explícita para implementar cobranças Pix Sandbox e a persistência financeira necessária; nenhum pagamento ou webhook criado.

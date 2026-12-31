@@ -1,5 +1,7 @@
 # Asaas — relatório da Etapa 1
 
+> Atualização da decisão: o responsável escolheu manter Asaas no servidor TanStack e Supabase externo para autenticação e dados. A investigação de Edge Functions abaixo é histórico e deixou de ser requisito obrigatório; a validação atual está em `ASAAS_STAGE2.md`.
+
 ## Resultado da verificação
 
 - **CONFIGURADO:** conexão existente do Asaas, vinculada ao projeto, com ambiente Sandbox confirmado nos metadados.
