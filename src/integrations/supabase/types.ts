@@ -307,6 +307,66 @@ export type Database = {
           },
         ]
       }
+      order_payment_attempts: {
+        Row: {
+          amount_cents: number
+          asaas_customer_id: string | null
+          asaas_payment_id: string | null
+          created_at: string
+          creation_started_at: string | null
+          environment: string
+          id: string
+          last_checked_at: string | null
+          lease_id: string | null
+          locked_until: string | null
+          order_id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          asaas_customer_id?: string | null
+          asaas_payment_id?: string | null
+          created_at?: string
+          creation_started_at?: string | null
+          environment?: string
+          id?: string
+          last_checked_at?: string | null
+          lease_id?: string | null
+          locked_until?: string | null
+          order_id: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          asaas_customer_id?: string | null
+          asaas_payment_id?: string | null
+          created_at?: string
+          creation_started_at?: string | null
+          environment?: string
+          id?: string
+          last_checked_at?: string | null
+          lease_id?: string | null
+          locked_until?: string | null
+          order_id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_payment_attempts_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           accepted_at: string | null
@@ -846,6 +906,41 @@ export type Database = {
         }
         Returns: undefined
       }
+      claim_sandbox_pix: {
+        Args: { _checking?: boolean; _order_id: string; _user_id: string }
+        Returns: Json
+      }
+      confirm_sandbox_pix: {
+        Args: {
+          _amount: number
+          _id: string
+          _payment: string
+          _reference: string
+          _status: string
+        }
+        Returns: {
+          amount_cents: number
+          asaas_customer_id: string | null
+          asaas_payment_id: string | null
+          created_at: string
+          creation_started_at: string | null
+          environment: string
+          id: string
+          last_checked_at: string | null
+          lease_id: string | null
+          locked_until: string | null
+          order_id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "order_payment_attempts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       emit_notification: {
         Args: {
           _event_key: string
@@ -858,6 +953,37 @@ export type Database = {
           _user_id: string
         }
         Returns: undefined
+      }
+      finish_sandbox_pix: {
+        Args: {
+          _customer: string
+          _id: string
+          _lease: string
+          _payment: string
+          _status: string
+        }
+        Returns: {
+          amount_cents: number
+          asaas_customer_id: string | null
+          asaas_payment_id: string | null
+          created_at: string
+          creation_started_at: string | null
+          environment: string
+          id: string
+          last_checked_at: string | null
+          lease_id: string | null
+          locked_until: string | null
+          order_id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "order_payment_attempts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       has_role: {
         Args: {
@@ -872,6 +998,10 @@ export type Database = {
       }
       is_restaurant_staff: {
         Args: { _restaurant_id: string; _user_id: string }
+        Returns: boolean
+      }
+      mark_sandbox_pix_post: {
+        Args: { _id: string; _lease: string }
         Returns: boolean
       }
       place_order: {
