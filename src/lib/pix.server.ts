@@ -85,6 +85,7 @@ export async function createPix(client:SupabaseClient<Database>,uid:string,input
       const customers=z.object({data:z.array(z.object({id:z.string()}))}).parse(await asaas(`customers?cpfCnpj=${encodeURIComponent(cpfCnpj)}&limit=1`));
       const customer=customers.data[0]?.id??z.object({id:z.string()}).parse(await asaas('customers',{name:order.customer_name,cpfCnpj,notificationDisabled:true})).id;
       if(!await rpc('mark_sandbox_pix_post',{_id:a.id,_lease:a.lease_id}))throw new Error('Geração já iniciada; consulte novamente.');
+      a={...a,creation_started_at:new Date().toISOString()};
       // At most one external POST per order; timeout recovery searches externalReference, never repeats POST.
       const payment=paymentSchema.parse(await asaas('payments',{customer,billingType:'PIX',value:a.amount_cents/100,dueDate:new Date().toISOString().slice(0,10),externalReference:order.id,description:'Pede Aí — teste Sandbox'}));
       a=await finish(a,'pending',customer,payment.id);
